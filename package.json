@@ -45,7 +45,7 @@
     "use-async-effect": "^2.2.3"
   },
   "devDependencies": {
-    "@babel/core": "^7.13.15",
+    "@babel/core": "^7.29.21",
     "@babel/plugin-syntax-import-assertions": "^7.27.1",
     "@babel/preset-env": "^7.13.15",
     "@babel/preset-react": "^7.13.13",
