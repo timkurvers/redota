@@ -16,6 +16,10 @@ module.exports = {
   },
   resolve: {
     extensions: ['.js'],
+    alias: {
+      // Avoid long.js for 64-bit integers as IndexedDB cannot accept them as keys for match IDs
+      long: false,
+    },
     fallback: {
       buffer: require.resolve('buffer/'),
     },
