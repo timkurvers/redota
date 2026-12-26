@@ -5,8 +5,9 @@ import { getOwnProperty } from '../utils/index.js';
 import FieldState from './FieldState.js';
 import {
   booleanDecoder,
-  findDecoder,
   findDecoderByBaseType,
+  findDecoder,
+  fixed8DecoderFor,
   unsignedDecoder,
 } from './FieldDecoder.js';
 
@@ -79,7 +80,9 @@ class Field {
           throw new Error(`no generic type for variable array field: ${this}`);
         }
         this.baseDecoder = unsignedDecoder;
-        this.childDecoder = findDecoderByBaseType(genericType.baseType);
+        this.childDecoder = this.encoder === 'fixed8'
+          ? fixed8DecoderFor(genericType.baseType)
+          : findDecoderByBaseType(genericType.baseType);
       } break;
       case FieldModel.VARIABLE_TABLE:
         this.baseDecoder = unsignedDecoder;

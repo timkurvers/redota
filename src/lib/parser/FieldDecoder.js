@@ -17,6 +17,10 @@ const simulationTimeDecoder = (reader) => reader.readVarUint32() * (1.0 / 30);
 const unsignedDecoder = (reader) => reader.readVarUint32();
 const unsigned64Decoder = (reader) => reader.readVarUint64();
 const componentDecoder = (reader) => reader.readBitInt(1);
+const binaryBlockDecoder = (reader) => reader.readBytes(reader.readVarUint32());
+const sequenceDecoder = (reader) => reader.readVarUint32() - 1;
+const unsigned8Decoder = (reader) => reader.readBitInt(8);
+const signed8Decoder = (reader) => (reader.readBitInt(8) << 24) >> 24;
 
 const unsignedFactory = () => unsignedDecoder;
 
@@ -119,9 +123,10 @@ const FIELD_TYPE_FACTORIES = {
   float32:                  floatFactory,
   CNetworkedQuantizedFloat: quantizedFactory,
   Vector:                   vectorFactory(3),
-  VectorWS:                 vectorFactory(3),
   Vector2D:                 vectorFactory(2),
   Vector4D:                 vectorFactory(4),
+  VectorWS:                 vectorFactory(3),
+  Quaternion:               vectorFactory(4),
   uint64:                   unsigned64Factory,
   QAngle:                   qangleFactory,
   CHandle:                  unsignedFactory,
@@ -141,7 +146,11 @@ const FIELD_TYPE_DECODERS = {
   uint32:  unsignedDecoder,
   uint8:   unsignedDecoder,
 
-  GameTime_t: noscaleDecoder,
+  GameTime_t:     noscaleDecoder,
+  HeroFacetKey_t: unsigned64Decoder,
+  HeroID_t:       signedDecoder,
+  HSequence:      sequenceDecoder,
+  BloodType:      unsigned8Decoder,
 
   CBodyComponent:       componentDecoder,
   CGameSceneNodeHandle: unsignedDecoder,
@@ -151,10 +160,21 @@ const FIELD_TYPE_DECODERS = {
   CUtlString:           stringDecoder,
   CUtlStringToken:      unsignedDecoder,
   CUtlSymbolLarge:      stringDecoder,
+  CUtlBinaryBlock:      binaryBlockDecoder,
+  CGlobalSymbol:        stringDecoder,
+  ResourceId_t:         unsigned64Decoder,
 };
+
+// Since build 6951 fields of various types are encoded as 8 raw bits instead of varints
+export const fixed8DecoderFor = (baseType) => (
+  baseType === 'int8' ? signed8Decoder : unsigned8Decoder
+);
 
 export const findDecoder = (field) => {
   const { baseType } = field.fieldType;
+  if (field.encoder === 'fixed8') {
+    return fixed8DecoderFor(baseType);
+  }
   const factory = FIELD_TYPE_FACTORIES[baseType];
   if (factory) {
     return factory(field);
